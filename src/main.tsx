@@ -2,7 +2,10 @@ import {createRoot} from 'react-dom/client';
 import {registerSW} from 'virtual:pwa-register';
 import App from './App.tsx';
 import './index.css';
+import {isNativeAndroid} from './utils/nativeBridge';
 
-registerSW({immediate: true});
+if (!isNativeAndroid()) {
+  registerSW({immediate: true});
+}
 
 createRoot(document.getElementById('root')!).render(<App />);

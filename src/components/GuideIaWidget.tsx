@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Check,
   Compass,
+  KeyRound,
   Loader2,
   RotateCcw,
   Send,
@@ -8,6 +10,13 @@ import {
   X,
 } from 'lucide-react';
 import { GUIDE_SHORTCUTS } from '../data/enrichedData';
+import { isNativeAndroid } from '../utils/nativeBridge';
+import {
+  callGeminiDirect,
+  generateOfflineGuideReply,
+  getSavedGeminiKey,
+  saveGeminiKey,
+} from '../utils/offlineGuideCoach';
 import {
   ComputedProfile,
   buildGuideContextSummary,
@@ -18,6 +27,7 @@ interface ChatMessage {
   role: 'user' | 'assistant';
   text: string;
   timestamp: string;
+  mode?: 'gemini' | 'local';
 }
 
 interface GuideIaWidgetProps {
@@ -37,6 +47,10 @@ export const GuideIaWidget: React.FC<GuideIaWidgetProps> = ({
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [showKeyPanel, setShowKeyPanel] = useState(false);
+  const [geminiKey, setGeminiKey] = useState<string>(() => getSavedGeminiKey());
+  const [keyDraft, setKeyDraft] = useState<string>(() => getSavedGeminiKey());
+
   const [messages, setMessages] = useState<ChatMessage[]>(() => {
     try {
       const raw = localStorage.getItem(CHAT_STORAGE_KEY);
@@ -71,67 +85,115 @@ export const GuideIaWidget: React.FC<GuideIaWidgetProps> = ({
     [activeProfile, selectedDate, todayDate]
   );
 
+  const handleSaveKey = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleaned = keyDraft.trim();
+    saveGeminiKey(cleaned);
+    setGeminiKey(cleaned);
+    setShowKeyPanel(false);
+    setError(null);
+  };
+
   const sendMessage = async (textToSend: string) => {
     const trimmed = textToSend.trim();
     if (!trimmed || loading) return;
 
     setError(null);
+    const nowTime = () =>
+      new Date().toLocaleTimeString('fr-CA', {
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+
     const userMsg: ChatMessage = {
       id: `u_${Date.now()}`,
       role: 'user',
       text: trimmed,
-      timestamp: new Date().toLocaleTimeString('fr-CA', {
-        hour: '2-digit',
-        minute: '2-digit',
-      }),
+      timestamp: nowTime(),
     };
 
-    const nextHistory = [...messages, userMsg];
-    setMessages(nextHistory);
+    const priorHistory = messages.slice(-10).map((m) => ({
+      role: m.role,
+      text: m.text,
+    }));
+
+    setMessages((prev) => [...prev, userMsg]);
     setInput('');
     setLoading(true);
 
     try {
-      const res = await fetch('/api/guide/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      let replyText = '';
+      let replyMode: 'gemini' | 'local' = 'gemini';
+
+      if (geminiKey && navigator.onLine) {
+        replyText = await callGeminiDirect({
+          apiKey: geminiKey,
           message: trimmed,
-          history: messages.slice(-10).map((m) => ({
-            role: m.role,
-            text: m.text,
-          })),
-          contextSummary,
-        }),
-      });
+          history: priorHistory,
+          activeProfile,
+          selectedDate,
+          todayDate,
+        });
+        replyMode = 'gemini';
+      } else if (!isNativeAndroid() && navigator.onLine) {
+        try {
+          const res = await fetch('/api/guide/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              message: trimmed,
+              history: priorHistory,
+              contextSummary,
+            }),
+          });
+          const data = (await res.json().catch(() => ({}))) as {
+            reply?: string;
+          };
+          if (res.ok && data.reply) {
+            replyText = data.reply;
+            replyMode = 'gemini';
+          }
+        } catch {
+          // fallback to local strategic coach below
+        }
+      }
 
-      const data = (await res.json().catch(() => ({}))) as {
-        reply?: string;
-        error?: string;
-      };
-
-      if (!res.ok || !data.reply) {
-        throw new Error(
-          data.error || 'Le Guide IA est momentanément indisponible.'
+      if (!replyText) {
+        replyText = generateOfflineGuideReply(
+          trimmed,
+          activeProfile,
+          selectedDate,
+          todayDate
         );
+        replyMode = 'local';
       }
 
       const aiMsg: ChatMessage = {
         id: `a_${Date.now()}`,
         role: 'assistant',
-        text: data.reply,
-        timestamp: new Date().toLocaleTimeString('fr-CA', {
-          hour: '2-digit',
-          minute: '2-digit',
-        }),
+        text: replyText,
+        timestamp: nowTime(),
+        mode: replyMode,
       };
       setMessages((prev) => [...prev, aiMsg]);
     } catch (err: unknown) {
-      const msg =
-        err instanceof Error
-          ? err.message
-          : 'Erreur de connexion avec le Guide IA.';
-      setError(msg);
+      const fallbackReply = generateOfflineGuideReply(
+        trimmed,
+        activeProfile,
+        selectedDate,
+        todayDate
+      );
+      const aiMsg: ChatMessage = {
+        id: `a_${Date.now()}`,
+        role: 'assistant',
+        text: fallbackReply,
+        timestamp: nowTime(),
+        mode: 'local',
+      };
+      setMessages((prev) => [...prev, aiMsg]);
+      if (err instanceof Error && geminiKey) {
+        setError(`${err.message} (Réponse générée en mode hors-ligne intégré)`);
+      }
     } finally {
       setLoading(false);
     }
@@ -188,12 +250,27 @@ export const GuideIaWidget: React.FC<GuideIaWidgetProps> = ({
                     Guide IA · {activeProfile.raw.usageName}
                   </h2>
                   <p className="text-[11px] text-zinc-500 dark:text-zinc-400 truncate">
-                    Profil {activeProfile.lifePathDisplay} · Jour {activeProfile.todayNumerology.displayPersonalDay} · {activeProfile.chineseAnimal.name}
+                    Profil {activeProfile.lifePathDisplay} · Jour {activeProfile.todayNumerology.displayPersonalDay} · {geminiKey ? 'Gemini actif' : 'Coach autonome'}
                   </p>
                 </div>
               </div>
 
               <div className="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setKeyDraft(geminiKey);
+                    setShowKeyPanel((v) => !v);
+                  }}
+                  title="Configurer une clé API Gemini personnelle (optionnel)"
+                  className={`min-h-[34px] px-2 rounded-lg text-[11px] font-medium inline-flex items-center gap-1 transition-colors ${
+                    geminiKey
+                      ? 'text-[#8F6D22] dark:text-[#C9A24D] bg-[#C9A24D]/15'
+                      : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-white/[0.06]'
+                  }`}
+                >
+                  <KeyRound className="h-3.5 w-3.5" />
+                </button>
                 {messages.length > 0 && (
                   <button
                     type="button"
@@ -202,11 +279,11 @@ export const GuideIaWidget: React.FC<GuideIaWidgetProps> = ({
                     className="min-h-[34px] px-2.5 rounded-lg text-[11px] font-medium text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-white/[0.06] inline-flex items-center gap-1 transition-colors"
                   >
                     <RotateCcw className="h-3.5 w-3.5" />
-                    <span>Réinitialiser</span>
                   </button>
                 )}
                 <button
                   type="button"
+                  data-boussole-close-guide="true"
                   aria-label="Fermer le Guide IA"
                   onClick={() => setIsOpen(false)}
                   className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg text-zinc-500 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-white/[0.06]"
@@ -215,6 +292,36 @@ export const GuideIaWidget: React.FC<GuideIaWidgetProps> = ({
                 </button>
               </div>
             </div>
+
+            {showKeyPanel && (
+              <form
+                onSubmit={handleSaveKey}
+                className="px-5 py-3.5 border-b border-zinc-200/80 dark:border-white/[0.08] bg-[#F2EFE8] dark:bg-[#1F232C] space-y-2"
+              >
+                <div className="text-xs font-medium text-zinc-800 dark:text-zinc-200">
+                  Clé API Gemini (optionnel — stockée uniquement sur cet appareil)
+                </div>
+                <p className="text-[11px] text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                  Sans clé, le Coach autonome intégré répond hors-ligne à partir de vos 4 dossiers. Ajoutez une clé Google AI Studio pour activer les réponses génératives Gemini en direct.
+                </p>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="password"
+                    value={keyDraft}
+                    onChange={(e) => setKeyDraft(e.target.value)}
+                    placeholder="AIzaSy..."
+                    className="flex-1 min-h-[36px] rounded-xl bg-white dark:bg-[#13161C] border border-zinc-200 dark:border-white/[0.10] px-3 text-xs text-zinc-900 dark:text-white"
+                  />
+                  <button
+                    type="submit"
+                    className="min-h-[36px] px-3 rounded-xl bg-[#C9A24D] text-[#0F1115] text-xs font-semibold inline-flex items-center gap-1"
+                  >
+                    <Check className="h-3.5 w-3.5" />
+                    <span>Enregistrer</span>
+                  </button>
+                </div>
+              </form>
+            )}
 
             {/* Conversation Stream */}
             <div
@@ -277,7 +384,7 @@ export const GuideIaWidget: React.FC<GuideIaWidgetProps> = ({
               )}
 
               {error && (
-                <div className="rounded-xl bg-red-500/10 border border-red-500/30 px-3.5 py-2.5 text-xs text-red-700 dark:text-[#EF4444]">
+                <div className="rounded-xl bg-amber-500/10 border border-amber-500/30 px-3.5 py-2.5 text-xs text-amber-700 dark:text-[#F59E0B]">
                   {error}
                 </div>
               )}
@@ -293,7 +400,7 @@ export const GuideIaWidget: React.FC<GuideIaWidgetProps> = ({
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 disabled={loading}
-                placeholder="Poser une question au Guide IA..."
+                placeholder="Poser une question ou décoder un chiffre..."
                 className="flex-1 min-h-[42px] rounded-xl bg-zinc-50 dark:bg-[#1F232C] border border-zinc-200 dark:border-white/[0.10] px-3.5 text-sm text-zinc-900 dark:text-white placeholder:text-zinc-400"
               />
               <button

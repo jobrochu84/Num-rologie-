@@ -136,7 +136,37 @@ export default function App() {
     } catch {
       // ignore storage errors
     }
+    try {
+      window.BoussoleNative?.onThemeChanged?.(darkMode);
+    } catch {
+      // ignore bridge errors
+    }
   }, [darkMode]);
+
+  useEffect(() => {
+    window.BoussoleHandleBack = () => {
+      const closeGuideBtn = document.querySelector<HTMLButtonElement>(
+        '[data-boussole-close-guide="true"]'
+      );
+      if (closeGuideBtn) {
+        closeGuideBtn.click();
+        return true;
+      }
+      if (activeTab !== 'today') {
+        setActiveTab('today');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return true;
+      }
+      if (selectedDate.getTime() !== todayDate.getTime()) {
+        setSelectedDate(todayDate);
+        return true;
+      }
+      return false;
+    };
+    return () => {
+      delete window.BoussoleHandleBack;
+    };
+  }, [activeTab, selectedDate, todayDate]);
 
   // Google Drive auth state (in-memory token only)
   const [isCheckingAuth, setIsCheckingAuth] = useState(true);
