@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { isNativeAndroid } from '../utils/nativeBridge';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -8,11 +9,12 @@ interface BeforeInstallPromptEvent extends Event {
 export function usePWAInstall() {
   const [deferredPrompt, setDeferredPrompt] =
     useState<BeforeInstallPromptEvent | null>(null);
-  const [isInstalled, setIsInstalled] = useState(false);
+  const [isInstalled, setIsInstalled] = useState(() => isNativeAndroid());
   const [isIOS, setIsIOS] = useState(false);
 
   useEffect(() => {
     const isStandalone =
+      isNativeAndroid() ||
       window.matchMedia('(display-mode: standalone)').matches ||
       (window.navigator as unknown as { standalone?: boolean }).standalone ===
         true;

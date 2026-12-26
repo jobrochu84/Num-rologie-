@@ -384,24 +384,48 @@ export const DriveView: React.FC<DriveViewProps> = ({
             <div className="h-12 w-12 rounded-2xl bg-[#F2EFE8] dark:bg-[#1F232C] flex items-center justify-center text-[#8F6D22] dark:text-[#C9A24D]">
               <Folder className="h-6 w-6" strokeWidth={1.6} />
             </div>
-            <div className="space-y-2 max-w-lg">
-              <h3 className="font-display text-2xl font-medium text-zinc-900 dark:text-white">
-                Connecter Google Drive
-              </h3>
-              <p className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
-                Connectez votre compte Google pour explorer vos dossiers de projets, présentations, feuilles de calcul et documents directement dans cet espace.
-              </p>
-            </div>
-            {authNotice && (
-              <p className="text-xs text-red-700 dark:text-[#EF4444] max-w-md">
-                {authNotice}
-              </p>
+            {typeof window !== 'undefined' && typeof window.BoussoleNative !== 'undefined' ? (
+              <>
+                <div className="space-y-2 max-w-lg">
+                  <h3 className="font-display text-2xl font-medium text-zinc-900 dark:text-white">
+                    Accès rapide à Google Drive
+                  </h3>
+                  <p className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                    Toutes vos fiches d’étude, vos notes personnelles et vos 4 dossiers sources sont déjà intégrés hors-ligne dans l’application. Pour consulter vos autres documents cloud, ouvrez directement Google Drive sur votre téléphone.
+                  </p>
+                </div>
+                <a
+                  href="https://drive.google.com"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="min-h-[44px] px-5 rounded-xl bg-[#C9A24D] text-[#0F1115] text-sm font-semibold inline-flex items-center gap-2 hover:opacity-90 transition-opacity"
+                >
+                  <span>Ouvrir Google Drive</span>
+                  <ExternalLink className="h-4 w-4" />
+                </a>
+              </>
+            ) : (
+              <>
+                <div className="space-y-2 max-w-lg">
+                  <h3 className="font-display text-2xl font-medium text-zinc-900 dark:text-white">
+                    Connecter Google Drive
+                  </h3>
+                  <p className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                    Connectez votre compte Google pour explorer vos dossiers de projets, présentations, feuilles de calcul et documents directement dans cet espace.
+                  </p>
+                </div>
+                {authNotice && (
+                  <p className="text-xs text-red-700 dark:text-[#EF4444] max-w-md">
+                    {authNotice}
+                  </p>
+                )}
+                <GoogleSignInButton
+                  onClick={onSignIn}
+                  disabled={isSigningIn}
+                  label={isSigningIn ? 'Connexion en cours...' : 'Sign in with Google'}
+                />
+              </>
             )}
-            <GoogleSignInButton
-              onClick={onSignIn}
-              disabled={isSigningIn}
-              label={isSigningIn ? 'Connexion en cours...' : 'Sign in with Google'}
-            />
           </div>
         ) : (
           <div className="rounded-2xl bg-white dark:bg-[#171A21] border border-zinc-200/80 dark:border-white/[0.08] overflow-hidden">
