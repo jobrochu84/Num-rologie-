@@ -12,3 +12,4 @@ android/*.jks
 android/*.keystore
 android/app/src/main/assets/www/
 *.apk
+!releases/*.apk

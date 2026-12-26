@@ -4,11 +4,11 @@ Compagnon quotidien personnel dans le style de *Cue*, réunissant **numérologie
 
 ## Télécharger l'application Android (`.apk`)
 
-L'installateur Android prêt à l'emploi est disponible directement dans l'onglet **[Releases](https://github.com/jobrochu84/Num-rologie-/releases)** de ce dépôt :
+- **[Télécharger directement Boussole-Jonathan-v1.0.0.apk (4,4 Mo)](https://github.com/jobrochu84/Num-rologie-/raw/v1.0.0/releases/Boussole-Jonathan-v1.0.0.apk)**
+- Ou consultez la page **[Releases GitHub](https://github.com/jobrochu84/Num-rologie-/releases/tag/v1.0.0)** :
 
-1. Ouvrez la dernière **Release** depuis votre téléphone Android.
-2. Téléchargez le fichier **`Boussole-Jonathan-v1.0.0.apk`**.
-3. Ouvrez le fichier téléchargé et appuyez sur **Installer** (si Android le demande pour votre navigateur, autorisez *l'installation d'applications depuis cette source*).
+1. Appuyez sur le lien de téléchargement ci-dessus depuis votre téléphone Android.
+2. Ouvrez le fichier **`Boussole-Jonathan-v1.0.0.apk`** téléchargé et appuyez sur **Installer** (si Android le demande pour votre navigateur, autorisez *l'installation d'applications depuis cette source*).
 
 ### Fonctionnalités incluses (100 % fonctionnel hors-ligne)
 - **Aujourd'hui** : Calcul automatique de votre Année, Mois et Jour personnel, couleurs d'ancrage, priorités, rituels, points de vigilance et bilan du soir.
