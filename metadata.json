@@ -1,0 +1,6 @@
+{
+  "name": "Boussole · Jonathan",
+  "description": "Compagnon quotidien dans le style de Cue réunissant numérologie, astrologie, chiromancie, météo du jour, prévisions des prochains jours, filtre de trading intraday et explorateur Google Drive.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

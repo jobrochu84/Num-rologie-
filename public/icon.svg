@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E5C97B" />
+      <stop offset="50%" stop-color="#C9A24D" />
+      <stop offset="100%" stop-color="#9B7728" />
+    </linearGradient>
+    <linearGradient id="goldSoft" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#8F6D22" />
+      <stop offset="100%" stop-color="#DFC170" />
+    </linearGradient>
+  </defs>
+  <!-- Anthracite background -->
+  <rect width="512" height="512" fill="#0F1115" />
+
+  <!-- Outer subtle brushed gold ring -->
+  <circle cx="256" cy="256" r="188" fill="none" stroke="url(#goldGrad)" stroke-width="5" opacity="0.92" />
+  <circle cx="256" cy="256" r="168" fill="none" stroke="#C9A24D" stroke-width="1.5" opacity="0.35" />
+
+  <!-- Cardinal tick marks -->
+  <line x1="256" y1="74" x2="256" y2="102" stroke="#C9A24D" stroke-width="4" stroke-linecap="round" />
+  <line x1="256" y1="410" x2="256" y2="438" stroke="#C9A24D" stroke-width="3" stroke-linecap="round" opacity="0.65" />
+  <line x1="74" y1="256" x2="102" y2="256" stroke="#C9A24D" stroke-width="3" stroke-linecap="round" opacity="0.65" />
+  <line x1="410" y1="256" x2="438" y2="256" stroke="#C9A24D" stroke-width="3" stroke-linecap="round" opacity="0.65" />
+
+  <!-- Diagonal subtle stars -->
+  <line x1="154" y1="154" x2="174" y2="174" stroke="#C9A24D" stroke-width="2" stroke-linecap="round" opacity="0.4" />
+  <line x1="358" y1="154" x2="338" y2="174" stroke="#C9A24D" stroke-width="2" stroke-linecap="round" opacity="0.4" />
+  <line x1="154" y1="358" x2="174" y2="338" stroke="#C9A24D" stroke-width="2" stroke-linecap="round" opacity="0.4" />
+  <line x1="358" y1="358" x2="338" y2="338" stroke="#C9A24D" stroke-width="2" stroke-linecap="round" opacity="0.4" />
+
+  <!-- Minimalist Compass Needle (North solid brushed gold, South refined hollow) -->
+  <!-- North pointer -->
+  <polygon points="256,112 292,256 256,232" fill="url(#goldGrad)" />
+  <polygon points="256,112 220,256 256,232" fill="#E8CE86" />
+  <!-- South pointer -->
+  <polygon points="256,400 292,256 256,280" fill="none" stroke="url(#goldSoft)" stroke-width="4" stroke-linejoin="round" />
+  <polygon points="256,400 220,256 256,280" fill="#171A21" stroke="url(#goldSoft)" stroke-width="4" stroke-linejoin="round" />
+
+  <!-- Center pivot jewel -->
+  <circle cx="256" cy="256" r="14" fill="#0F1115" stroke="url(#goldGrad)" stroke-width="4.5" />
+  <circle cx="256" cy="256" r="4.5" fill="#E5C97B" />
+</svg>
